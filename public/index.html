@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vividhata Club - Live Scoreboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 4px; }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col items-center p-6 md:p-12">
+
+    <header class="text-center mb-10 w-full max-w-6xl">
+        <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-600 mb-2">
+            Vividhata Club Judging
+        </h1>
+        <p class="text-slate-400 text-lg">Real-time scoring and leaderboard system</p>
+    </header>
+
+    <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-8 shadow-2xl">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2 text-cyan-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Submit Scores
+            </h2>
+            
+            <form id="judgeForm" class="space-y-5">
+                <div>
+                    <label for="teamId" class="block text-sm font-medium text-slate-300 mb-1">Select Team</label>
+                    <select id="teamId" required class="w-full bg-slate-900 border border-slate-700 rounded-lg py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition">
+                        <option value="" disabled selected>Choose a team...</option>
+                        <option value="Team_01">Team Alpha</option>
+                        <option value="Team_02">Team Beta</option>
+                        <option value="Team_03">Team Gamma</option>
+                        <option value="Team_04">Team Delta</option>
+                        <option value="Team_05">Team Epsilon</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label for="innovation" class="block text-sm font-medium text-slate-300 mb-1">Innovation</label>
+                        <input type="number" id="innovation" min="1" max="10" placeholder="1-10" required class="w-full bg-slate-900 border border-slate-700 rounded-lg py-3 px-4 text-white text-center focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                    </div>
+                    <div>
+                        <label for="codeQuality" class="block text-sm font-medium text-slate-300 mb-1">Code</label>
+                        <input type="number" id="codeQuality" min="1" max="10" placeholder="1-10" required class="w-full bg-slate-900 border border-slate-700 rounded-lg py-3 px-4 text-white text-center focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                    </div>
+                    <div>
+                        <label for="presentation" class="block text-sm font-medium text-slate-300 mb-1">Pitch</label>
+                        <input type="number" id="presentation" min="1" max="10" placeholder="1-10" required class="w-full bg-slate-900 border border-slate-700 rounded-lg py-3 px-4 text-white text-center focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full mt-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-3 px-4 rounded-lg shadow-lg hover:shadow-cyan-500/50 transform hover:-translate-y-0.5 transition duration-200">
+                    Submit Evaluation
+                </button>
+            </form>
+            
+            <div id="toast" class="hidden mt-4 bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 px-4 py-3 rounded-lg text-center font-medium">
+                Scores submitted successfully!
+            </div>
+        </div>
+
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-8 shadow-2xl overflow-hidden flex flex-col">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2 text-blue-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                Live Leaderboard
+            </h2>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-slate-400 text-sm uppercase tracking-wider border-b border-slate-700">
+                            <th class="pb-3 pl-2">Rank</th>
+                            <th class="pb-3">Team Name</th>
+                            <th class="pb-3 text-right pr-2">Avg Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody" class="divide-y divide-slate-700/50">
+                        <!-- Data injected via Socket.io -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const toast = document.getElementById('toast');
+
+        document.getElementById('judgeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const teamId = document.getElementById('teamId').value;
+            const innovation = document.getElementById('innovation').value;
+            const codeQuality = document.getElementById('codeQuality').value;
+            const presentation = document.getElementById('presentation').value;
+
+            socket.emit('submit_score', { teamId, innovation, codeQuality, presentation });
+
+            this.reset();
+            
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        });
+
+        socket.on('update_leaderboard', (leaderboardData) => {
+            const tbody = document.getElementById('leaderboardBody');
+            tbody.innerHTML = ''; 
+
+            leaderboardData.forEach((team, index) => {
+                const tr = document.createElement('tr');
+                
+                let rankStyle = "text-slate-300 font-semibold";
+                let badge = `#${index + 1}`;
+                if (index === 0) {
+                    rankStyle = "text-yellow-400 font-extrabold text-lg";
+                    badge = '🥇 1st';
+                } else if (index === 1) {
+                    rankStyle = "text-slate-300 font-bold";
+                    badge = '🥈 2nd';
+                } else if (index === 2) {
+                    rankStyle = "text-amber-600 font-bold";
+                    badge = '🥉 3rd';
+                }
+
+                tr.className = "hover:bg-slate-800/50 transition duration-150";
+                tr.innerHTML = `
+                    <td class="py-4 pl-2 ${rankStyle}">${badge}</td>
+                    <td class="py-4 font-medium text-white">${team.name}</td>
+                    <td class="py-4 text-right pr-2 font-bold text-cyan-400">${team.averageScore}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        });
+    </script>
+</body>
+</html>
